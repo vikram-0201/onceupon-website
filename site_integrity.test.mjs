@@ -63,10 +63,19 @@ test('privacy and separation of marketing and admin hosting are documented',()=>
 
 test('typography uses declared web fonts without forcing grayscale smoothing',()=>{
  const html=read('index.html'),css=read('styles.css');
- assert.ok(html.includes('family=DM+Serif+Display'));
+ assert.ok(html.includes('family=Noto+Serif'));
  assert.ok(html.includes('family=Inter'));
- assert.ok(css.includes('--serif:"DM Serif Display",Georgia,serif'));
+ assert.ok(css.includes('--serif:"Noto Serif",Georgia,serif'));
  assert.ok(css.includes('font-synthesis:none'));
  assert.ok(!css.includes('-webkit-font-smoothing:antialiased'));
  assert.ok(!/font-weight:(?:750|770|800|850)/.test(css));
+});
+
+
+test('hero typography avoids heavy high-contrast display face and header blur',()=>{
+ const css=read('styles.css');
+ assert.ok(css.includes('--serif:"Noto Serif",Georgia,serif'));
+ assert.ok(css.includes('background:#fffcf6;border-bottom'));
+ assert.ok(!css.includes('backdrop-filter:blur(16px)'));
+ assert.ok(css.includes('font-size:clamp(58px,6.5vw,80px)'));
 });
