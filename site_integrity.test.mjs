@@ -88,3 +88,11 @@ test('desktop hero typography prioritizes stroke clarity and readable sizing',()
  assert.ok(css.includes('.hero-points{margin-top:42px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;color:#cae3f6;font-size:15px}'));
  assert.ok(css.includes('text-decoration:none;font-size:15px;font-weight:600'));
 });
+
+
+test('Noto Serif loads the real weights used by the desktop headline',()=>{
+ const html=read('index.html'),css=read('styles.css');
+ assert.ok(html.includes('family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700'));
+ assert.ok(css.includes('.hero-content h1{font-weight:600;'));
+ assert.ok(css.includes('font-synthesis:none'));
+});
