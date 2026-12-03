@@ -1,0 +1,91 @@
+name: Deploy OnceUpon Main Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: onceupon-public-pages
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate public website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts, prices, QR landing pages and assets
+        run: |
+          node --input-type=module --check < main.js
+          node --check pricing.mjs
+          node --check store-links.mjs
+          node --test pricing.test.mjs site_integrity.test.mjs
+          test -s index.html
+          test -s download/index.html
+          test -s privacy/index.html
+          test -s vendor/qrcode.min.js
+          test -s vendor/QR-CODE-LICENSE.txt
+          test -s assets/onceupon_logo.png
+          test -s assets/onceupon_welcome_art.webp
+          test -s assets/onceupon_profile_art.webp
+          test -s assets/watercolor_starry_night.webp
+
+  check_pages:
+    name: Verify GitHub Pages is enabled
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.verify.outputs.enabled }}
+    steps:
+      - name: Check repository Pages source
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl --silent --show-error --output /tmp/pages.json \
+            --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pages")
+          if [ "$status" = "200" ] && [ "$(jq -r '.build_type // ""' /tmp/pages.json)" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages is configured for GitHub Actions." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Configure GitHub Pages in Settings > Pages > Source: GitHub Actions. Then rerun this workflow."
+            echo "### Website validated; publishing needs GitHub Pages setup" >> "$GITHUB_STEP_SUMMARY"
+            echo "Open https://github.com/$GITHUB_REPOSITORY/settings/pages and choose Source: GitHub Actions. Then re-run Deploy OnceUpon Main Website." >> "$GITHUB_STEP_SUMMARY"
+            echo "The public custom domain onceupon.co.in must also be added in Settings > Pages, and DNS must point to this site. This workflow does not alter the admin portal." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: [validate, check_pages]
+    if: ${{ needs.check_pages.outputs.enabled == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Report link
+        if: success()
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          echo "### OnceUpon public website published" >> "$GITHUB_STEP_SUMMARY"
+          echo "GitHub Pages URL: $PAGE_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Desired production URL (after custom domain, DNS and certificate setup): https://onceupon.co.in/" >> "$GITHUB_STEP_SUMMARY"

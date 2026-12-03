@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#082c56"><meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://onceupon.co.in/download/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css"><title>OnceUpon — Android and iPhone</title>
+<style>
+.download-landing{min-height:70vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 0%,#295b8a,#07244b 72%);padding:75px 20px;color:#fff}
+.download-box{max-width:640px;width:100%;background:#fffdf6;color:#16395c;border:2px solid #f0d09b;border-radius:24px;text-align:center;padding:58px 42px;box-shadow:0 22px 70px #010e2b6b}
+.download-box h1{font-size:clamp(35px,6vw,51px);margin:15px 0}.download-box p{color:#63788a;font-size:15px}.download-box .platform-icon{height:75px;width:75px;margin:auto;display:grid;place-items:center;font-size:36px;color:#c49b59;border-radius:21px;background:#e9f2fb}.download-box .footnote{font-size:12px;color:#896b57;margin:22px auto}.download-actions{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}.download-actions a{white-space:nowrap}.top-back{color:#183d60;text-decoration:none}.back-link{display:inline-block;margin-top:28px;color:#557693;font-size:13px}.download-alt{margin-top:20px;font-size:12px}.download-alt a{color:#145991}
+@media(max-width:560px){.download-box{padding:37px 22px}.download-landing{padding:38px 15px}}
+</style></head><body>
+<div class="announcement">✦ OnceUpon — a new story every day ✦</div>
+<header class="site-header"><div class="container header-inner"><a class="brand" href="../"><span class="brand-icon"><img src="../assets/onceupon_logo.png" alt="" width="46" height="46"></span><span class="brand-name">OnceUpon<span>✦</span></span></a><a class="header-action" href="../">Back to home ↗</a></div></header>
+<main class="download-landing"><div class="download-box"><div class="platform-icon" id="platform-icon" aria-hidden="true">✦</div><span class="eyebrow">A LITTLE MORE MAGIC IS COMING</span><h1 id="platform-title">OnceUpon for your phone</h1>
+<p id="platform-description">We are preparing OnceUpon's continuing illustrated stories for Android and iPhone. Our official download destination will be shown here when the app is ready.</p>
+<p class="footnote" id="availability">Preview destination — no APK or App Store listing is being offered on this page yet.</p>
+<div id="store-action" class="download-actions"><a class="button button-navy" href="../#download">Explore OnceUpon ↗</a></div>
+<p class="download-alt">Curious about the idea? <a href="../#idea">Discover our story</a> or <a href="../#membership">see membership plans</a>.</p>
+<a class="back-link" href="../">← Return to OnceUpon</a></div></main>
+<footer class="site-footer"><div class="container footer-bottom"><span>© 2026 OnceUpon · Created by Vikram Thukral</span><span><a href="../privacy/" style="color:inherit">Privacy</a></span></div></footer>
+<script type="module">
+import {STORE_URLS} from '../store-links.mjs';
+const query=new URLSearchParams(location.search).get('store');
+const platform=query==='ios'?'ios':'android';
+const title=document.getElementById('platform-title');
+const icon=document.getElementById('platform-icon');
+const copy=document.getElementById('platform-description');
+const note=document.getElementById('availability');
+title.textContent=platform==='ios'?'OnceUpon for iPhone':'OnceUpon for Android';
+icon.textContent=platform==='ios'?'●':'◈';
+const official=STORE_URLS[platform];
+const valid=Boolean(official)&&(platform==='ios'
+ ? /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\//i.test(official)
+ : /^https:\/\/play\.google\.com\/store\/apps\/details\?/i.test(official));
+if(valid){
+ const a=document.createElement('a');
+ a.className='button button-navy';a.href=official;a.rel='noopener noreferrer';
+ a.textContent=platform==='ios'?'Open official App Store listing ↗':'Open official Google Play listing ↗';
+ document.getElementById('store-action').replaceChildren(a);
+ copy.textContent='Continue to the verified official OnceUpon app listing.';
+ note.textContent='This link opens the official store; no APK is downloaded directly from this marketing website.';
+}
+</script></body></html>

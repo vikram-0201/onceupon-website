@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=(name)=>readFileSync(path.join(root,name),'utf8');
+
+test('marketing homepage describes the current serialized story concept',()=>{
+ const html=read('index.html');
+ for(const section of ['idea','how','preview','membership','download','creator','faq','qr-android','qr-ios']){
+  assert.ok(html.includes('id="'+section+'"'),'missing homepage section '+section);
+ }
+ for(const phrase of ['continues every day','word','companion','Vikram Thukral','₹199','₹1,499']){
+  assert.ok(html.toLowerCase().includes(phrase.toLowerCase()),'missing message '+phrase);
+ }
+ assert.ok(!/child.s (?:face|photo) (?:in|becomes|into) (?:the|part|our)/i.test(html),
+  'Old child-face personalization claims must not return');
+ assert.ok(html.includes('noindex,follow'),'pre-launch pages should not be indexed yet');
+});
+
+test('download QR code links are clearly labeled preview pages, not stores',()=>{
+ const home=read('index.html'),script=read('main.js'),landing=read('download/index.html');
+ assert.ok(home.includes('Placeholder QR'));
+ assert.ok(home.includes('Not a live download'));
+ assert.ok(script.includes("for(const store of ['android','ios'])"));
+ assert.ok(script.includes("'/preview/download/?store='"));
+ assert.ok(landing.includes('new URLSearchParams(location.search)'));
+ assert.ok(landing.includes('STORE_URLS'));
+ assert.ok(landing.includes('no APK or App Store listing'));
+ assert.ok(existsSync(path.join(root,'vendor/qrcode.min.js')));
+ assert.ok(existsSync(path.join(root,'vendor/QR-CODE-LICENSE.txt')));
+});
+
+test('website is static and has no child photo or private account upload controls',()=>{
+ const html=read('index.html'),script=read('main.js');
+ assert.ok(!html.includes('type="file"'));
+ assert.ok(!html.includes('id="sample-photo"'));
+ assert.ok(!script.includes('createObjectURL'));
+ assert.ok(!script.includes('uploadBinary'));
+ assert.ok(!script.includes('service_role'));
+ assert.ok(!script.includes('apikey='));
+});
+
+test('homepage images use locally packaged approved brand artwork',()=>{
+ const html=read('index.html');
+ for(const name of ['onceupon_logo.png','onceupon_welcome_art.webp','onceupon_profile_art.webp','watercolor_starry_night.webp']){
+   assert.ok(html.includes(name)||read('styles.css').includes(name),'missing brand art reference '+name);
+   assert.ok(existsSync(path.join(root,'assets',name)),'missing packaged brand asset '+name);
+ }
+});
+
+test('privacy and separation of marketing and admin hosting are documented',()=>{
+ const privacy=read('privacy/index.html'),guidance=read('DEPLOYMENT.md');
+ assert.ok(privacy.includes('not the full privacy policy'));
+ assert.ok(privacy.includes('Photo/face personalization has been removed'));
+ assert.ok(guidance.includes('onceupon.co.in'));
+ assert.ok(guidance.includes('admin.onceupon.co.in'));
+ assert.ok(guidance.includes('separate'));
+});
