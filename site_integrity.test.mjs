@@ -59,3 +59,14 @@ test('privacy and separation of marketing and admin hosting are documented',()=>
  assert.ok(guidance.includes('admin.onceupon.co.in'));
  assert.ok(guidance.includes('separate'));
 });
+
+
+test('typography uses declared web fonts without forcing grayscale smoothing',()=>{
+ const html=read('index.html'),css=read('styles.css');
+ assert.ok(html.includes('family=DM+Serif+Display'));
+ assert.ok(html.includes('family=Inter'));
+ assert.ok(css.includes('--serif:"DM Serif Display",Georgia,serif'));
+ assert.ok(css.includes('font-synthesis:none'));
+ assert.ok(!css.includes('-webkit-font-smoothing:antialiased'));
+ assert.ok(!/font-weight:(?:750|770|800|850)/.test(css));
+});
