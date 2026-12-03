@@ -79,3 +79,12 @@ test('hero typography avoids heavy high-contrast display face and header blur',(
  assert.ok(!css.includes('backdrop-filter:blur(16px)'));
  assert.ok(css.includes('font-size:clamp(58px,6.5vw,80px)'));
 });
+
+
+test('desktop hero typography prioritizes stroke clarity and readable sizing',()=>{
+ const css=read('styles.css');
+ assert.ok(css.includes('.hero-content h1{font-weight:600;font-size:clamp(58px,6.5vw,80px)'));
+ assert.ok(css.includes('.desktop-nav a{text-decoration:none;color:#425b71;font-size:15px'));
+ assert.ok(css.includes('.hero-points{margin-top:42px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;color:#cae3f6;font-size:15px}'));
+ assert.ok(css.includes('text-decoration:none;font-size:15px;font-weight:600'));
+});
