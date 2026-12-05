@@ -78,6 +78,15 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      - name: Preserve downloadable website build
+        uses: actions/upload-artifact@v4
+        with:
+          name: onceupon-public-website
+          path: |
+            .
+            !.git/**
+            !.github/**
+          if-no-files-found: error
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v4
