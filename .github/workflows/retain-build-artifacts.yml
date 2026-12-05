@@ -1,0 +1,85 @@
+name: Retain latest three successful builds
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_run:
+    workflows: ['Deploy OnceUpon Main Website']
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: onceupon-artifact-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Keep three successful runs per component
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          from collections import defaultdict
+          base = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY']
+          def api(path, method='GET'):
+              req = urllib.request.Request(base + path, method=method, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(req, timeout=60) as res:
+                  return json.load(res) if method == 'GET' else None
+          def pages(path, key):
+              out = []
+              for page in range(1, 1001):
+                  rows = api(path + ('&' if '?' in path else '?') + f'per_page=100&page={page}')[key]
+                  out.extend(rows)
+                  if len(rows) < 100:
+                      return out
+              raise RuntimeError('Pagination limit; no deletion performed')
+          artifacts = pages('/actions/artifacts', 'artifacts')
+          runs = {}
+          groups = defaultdict(list)
+          for a in artifacts:
+              if a['expired']:
+                  continue
+              name = a['name'].lower()
+              if name.startswith('onceupon-') and 'android' in name and ('apk' in name or 'aab' in name):
+                  group = 'android'
+              elif name.startswith('onceupon-') and 'ios' in name:
+                  group = 'ios'
+              elif name == 'onceupon-admin-static-site':
+                  group = 'admin'
+              elif name in ('onceupon-main-website-source', 'onceupon-public-website'):
+                  group = 'website'
+              else:
+                  continue
+              rid = (a.get('workflow_run') or {}).get('id')
+              if not rid:
+                  continue
+              groups[group].append((rid, a))
+          # Read all statuses before deleting anything; failures abort safely.
+          for rid in {rid for rows in groups.values() for rid, a in rows}:
+              runs[rid] = api(f'/actions/runs/{rid}')
+          deletes = {}
+          for group, rows in groups.items():
+              successes = sorted({rid for rid, a in rows if runs[rid]['status'] == 'completed' and runs[rid]['conclusion'] == 'success'},
+                                 key=lambda rid: (runs[rid]['created_at'], rid), reverse=True)
+              keep = set(successes[:3])
+              print(group, 'retaining successful runs:', sorted(keep))
+              for rid, a in rows:
+                  if runs[rid]['status'] == 'completed' and rid not in keep:
+                      deletes[a['id']] = a
+          for aid, a in deletes.items():
+              try:
+                  api(f'/actions/artifacts/{aid}', 'DELETE')
+                  print('Deleted', aid, a['name'], a['size_in_bytes'])
+              except urllib.error.HTTPError as e:
+                  if e.code != 404:
+                      raise
+          print('Cleanup complete; selected bytes:', sum(a['size_in_bytes'] for a in deletes.values()))
+          PY
