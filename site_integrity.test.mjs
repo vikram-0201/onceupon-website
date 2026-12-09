@@ -12,7 +12,7 @@ test('marketing homepage describes the current serialized story concept',()=>{
  for(const section of ['idea','how','preview','membership','download','creator','faq','qr-android','qr-ios']){
   assert.ok(html.includes('id="'+section+'"'),'missing homepage section '+section);
  }
- for(const phrase of ['continues every day','word','companion','Vikram Thukral','₹199','₹1,499']){
+ for(const phrase of ['continues every day','word','companion','Vikram Thukral']){
   assert.ok(html.toLowerCase().includes(phrase.toLowerCase()),'missing message '+phrase);
  }
  assert.ok(!/child.s (?:face|photo) (?:in|becomes|into) (?:the|part|our)/i.test(html),
@@ -95,4 +95,18 @@ test('Noto Serif loads the real weights used by the desktop headline',()=>{
  assert.ok(html.includes('family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700'));
  assert.ok(css.includes('.hero-content h1{font-weight:600;'));
  assert.ok(css.includes('font-synthesis:none'));
+});
+
+
+test('membership prices come from the shared dynamic catalog rather than hardcoded amounts',()=>{
+ const html=read('index.html'),script=read('main.js');
+ for(const id of ['pricing-country','pricing-mode','monthly-price','annual-price','pricing-status'])assert.ok(html.includes('id="'+id+'"'),'missing pricing control '+id);
+ assert.ok(html.includes('value="once"'));
+ assert.ok(html.includes('value="recurring"'));
+ assert.ok(script.includes('/functions/v1/onceupon-pricing'));
+ assert.ok(script.includes('base_amount_minor')||script.includes('pricingCatalog.prices'));
+ assert.ok(script.includes('row?.enabled'));
+ assert.ok(script.includes('Actual checkout currency and store price may differ'));
+ assert.ok(script.includes('Unable to load current pricing'));
+ assert.ok(!/class="price-amount">₹/.test(html),'hardcoded price must not return');
 });
